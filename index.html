@@ -1,0 +1,257 @@
+
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مشروع د. سناء - بنات البومب</title>
+    <style>
+        :root {
+            --wa-green: #075e54;
+            --wa-light: #25d366;
+            --chat-bg: #e5ddd5;
+            --me-bubble: #e2ffc7;
+            --them-bubble: #ffffff;
+        }
+
+        body, html {
+            margin: 0; padding: 0; height: 100%;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            direction: rtl; background: #121b22;
+        }
+
+        /* شاشة إدخال الاسم */
+        #login-screen {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: #075e54; display: flex; flex-direction: column;
+            align-items: center; justify-content: center; z-index: 1000;
+            color: white; text-align: center;
+        }
+
+        #login-screen input {
+            padding: 15px; border-radius: 10px; border: none;
+            width: 80%; max-width: 300px; margin: 20px 0; font-size: 16px;
+        }
+
+        #login-screen button {
+            padding: 12px 40px; border-radius: 25px; border: none;
+            background: #25d366; color: white; font-weight: bold; cursor: pointer;
+        }
+
+        /* إطار الجوال */
+        #phone-container {
+            width: min(100vw, 500px); height: 100vh;
+            margin: 0 auto; background: var(--chat-bg);
+            display: none; flex-direction: column; position: relative;
+        }
+
+        header {
+            background: var(--wa-green); color: white; padding: 10px 15px;
+            display: flex; align-items: center; gap: 12px; box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+
+        header img { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; }
+
+        #chat-window {
+            flex: 1; overflow-y: auto; padding: 15px;
+            display: flex; flex-direction: column; gap: 10px;
+            background-image: url('https://user-images.githubusercontent.com/15075759/28719144-86dc0f70-73b1-11e7-911d-60d70fcded21.png');
+        }
+
+        .bubble {
+            max-width: 80%; padding: 10px 12px; border-radius: 10px;
+            font-size: 15px; line-height: 1.4; position: relative;
+            box-shadow: 0 1px 1px rgba(0,0,0,0.1); animation: pop 0.3s ease;
+        }
+
+        @keyframes pop { from { opacity: 0; transform: scale(0.9); } to { opacity: 1; transform: scale(1); } }
+
+        .them { background: var(--them-bubble); align-self: flex-start; border-top-right-radius: 0; }
+        .me { background: var(--me-bubble); align-self: flex-end; border-top-left-radius: 0; }
+
+        .sender { font-size: 12px; font-weight: bold; margin-bottom: 3px; display: block; }
+        .sارة { color: #128c7e; } .رهف { color: #df73ff; } .نوف { color: #34b7f1; }
+
+        .time { font-size: 10px; color: #888; text-align: left; margin-top: 4px; }
+
+        #action-box { background: #f0f0f0; padding: 15px; border-top: 1px solid #ddd; }
+
+        .choice-btn {
+            background: white; border: 1px solid #ccc; padding: 12px;
+            border-radius: 8px; width: 100%; margin-bottom: 8px;
+            text-align: right; cursor: pointer; transition: 0.2s;
+        }
+
+        .choice-btn:hover { background: #dcf8c6; }
+
+        #result-overlay {
+            display: none; position: absolute; top: 0; left: 0; width: 100%;
+            height: 100%; background: white; z-index: 2000; padding: 40px 20px;
+            box-sizing: border-box; text-align: center; overflow-y: auto;
+        }
+
+        .analysis-text {
+            background: #f9f9f9; border-right: 5px solid var(--wa-green);
+            padding: 20px; text-align: right; line-height: 1.8; margin: 20px 0;
+        }
+    </style>
+</head>
+<body>
+
+<div id="login-screen">
+    <h2>بنات البومب 💣✨</h2>
+    <p>أهلاً بكِ في محاكاة مشروع الدكتورة سناء</p>
+    <input type="text" id="user-input-name" placeholder="ادخلي اسمك هنا...">
+    <button onclick="enterChat()">دخول القروب</button>
+</div>
+
+<div id="phone-container">
+    <header>
+        <img src="https://i.imgur.com/8Yv8z9k.png">
+        <div>
+            <div style="font-weight: bold;">بنات البومب (المشروع) 🔥</div>
+            <div id="typing-text" style="font-size: 11px; opacity: 0.8;">متصل الآن</div>
+        </div>
+    </header>
+
+    <div id="chat-window"></div>
+
+    <div id="action-box"></div>
+
+    <div id="result-overlay">
+        <h2 style="color: var(--wa-green);">التحليل النفسي النهائي</h2>
+        <div id="analysis-content" class="analysis-text"></div>
+        <button onclick="location.reload()" style="background:var(--wa-green); color:white; padding:10px 20px; border:none; border-radius:5px;">إعادة الاختبار</button>
+    </div>
+</div>
+
+<script>
+    let userName = "";
+    let scores = { ethics: 0, empathy: 0, logic: 0 };
+    const chat = document.getElementById('chat-window');
+    const actions = document.getElementById('action-box');
+    const typing = document.getElementById('typing-text');
+
+    function enterChat() {
+        userName = document.getElementById('user-input-name').value;
+        if (!userName) return alert("لطفاً، ادخلي اسمك");
+        document.getElementById('login-screen').style.display = "none";
+        document.getElementById('phone-container').style.display = "flex";
+        startScenario();
+    }
+
+    const wait = ms => new Promise(r => setTimeout(r, ms));
+
+    function addMsg(name, text, type = 'them') {
+        const d = document.createElement('div');
+        d.className = `bubble ${type}`;
+        const nameClass = name === "سارة" ? "sارة" : (name === "رهف" ? "رهف" : "نوف");
+        d.innerHTML = `
+            ${type === 'them' ? `<span class="sender ${nameClass}">${name}</span>` : ''}
+            <div>${text}</div>
+            <div class="time">${new Date().getHours()}:${new Date().getMinutes().toString().padStart(2,'0')}</div>
+        `;
+        chat.appendChild(d);
+        chat.scrollTop = chat.scrollHeight;
+    }
+
+    async function setTyping(name) {
+        typing.innerText = name ? `${name} يكتب الآن...` : "متصل الآن";
+    }
+
+    // السيناريو الطويل
+    async function startScenario() {
+        await wait(1000);
+        await setTyping("نوف"); await wait(1500); addMsg("نوف", "بناااات! بشروا، الملف صار جاهز للرفع؟ د. سناء تنتظرنا");
+        await setTyping("سارة"); await wait(1800); addMsg("سارة", "إي خلصت التدقيق النهائي، بس فيه مصيبة..");
+        await setTyping("رهف"); await wait(1200); addMsg("رهف", "وشو؟؟ لا تقولين نسيتي شيء!");
+        await setTyping("سارة"); await wait(2000); addMsg("سارة", "أحلام دقت علي تبكي، تقول حطوا اسمي معكم واني كنت مضغوطة وما قدرت أشتغل");
+        
+        setChoices([
+            { t: "تبكي ولا ما تبكي، تعبنا ما يروح لأحد بارد مبرد!", s: { ethics: 2 }, next: 2 },
+            { t: "يا عمري يا أحلام، ما نبيها تنقص درجات بسببنا", s: { empathy: 2 }, next: 2 },
+            { t: "خلونا نشوف وش العذر بالضبط قبل لا نقرر", s: { logic: 2 }, next: 2 }
+        ]);
+    }
+
+    async function handleChoice(o) {
+        for(let k in o.s) scores[k] += o.s[k];
+        actions.innerHTML = "";
+        addMsg(userName, o.t, 'me');
+        await wait(1500);
+
+        if (o.next === 2) {
+            await setTyping("نوف"); await wait(1800); addMsg("نوف", "المشكلة إن أحلام من بداية الترم وهي ما ترد علينا.. الحين يوم جا وقت الدرجات تذكرتنا؟");
+            await setTyping("رهف"); await wait(1500); addMsg("رهف", "بس هي تقول إنها كانت تمر بظروف عائلية صعبة.. " + userName + " وش رايك نصدقها؟");
+            
+            setChoices([
+                { t: "الظروف ما تمنعها ترسل حتى رسالة اعتذار من أول", s: { ethics: 2 }, next: 3 },
+                { t: "كلنا نمر بظروف، خلونا نساعدها لوجه الله", s: { empathy: 2 }, next: 3 },
+                { t: "نسألها وش الجزء اللي كانت المفروض تسويه ونختبرها فيه", s: { logic: 2 }, next: 3 }
+            ]);
+        } else if (o.next === 3) {
+            await setTyping("سارة"); await wait(2000); addMsg("سارة", "بنات فكروا فيها، لو الدكتورة سناء سألتنا عن شغلها وش بنقول؟ بنكذب؟");
+            await setTyping("نوف"); await wait(1500); addMsg("نوف", "مستحيل أكذب على الدكتورة سناء، أمانتنا العلمية أهم من المجاملات");
+            await setTyping("رهف"); await wait(1800); addMsg("رهف", "يا ويلي والله خفت.. بس أحلام تقول لو ما حطينا اسمها بترسب في المادة");
+
+            setChoices([
+                { t: "ترسب ولا نكذب.. الأمانة أهم شيء", s: { ethics: 3 }, isLast: true },
+                { t: "خلاص نكلم الدكتورة سناء ونقولها الحقيقة وهي تقرر", s: { logic: 3 }, isLast: true },
+                { t: "حطوا اسمها وأمري لله، ما أبي أقطع رزقها", s: { empathy: 3 }, isLast: true }
+            ]);
+        } else if (o.isLast) {
+            finish();
+        }
+    }
+
+    function setChoices(list) {
+        actions.innerHTML = "";
+        list.forEach(o => {
+            const b = document.createElement('button');
+            b.className = "choice-btn";
+            b.innerText = o.t;
+            b.onclick = () => handleChoice(o);
+            actions.appendChild(b);
+        });
+    }
+
+    async function finish() {
+        await setTyping("سارة"); await wait(2000); addMsg("سارة", "خلاص اعتمدنا.. " + userName + " كلامك هو اللي بيمشي.");
+        await setTyping("نوف"); await wait(1200); addMsg("نوف", "تم، برفع الملف الحين.. دعواتكم الدكتورة سناء تتقبله.");
+        await wait(2000);
+        
+        document.getElementById('result-overlay').style.display = "block";
+        const content = document.getElementById('analysis-content');
+        
+        let title = "";
+        let analysis = "";
+
+        // تحديد النتيجة بناءً على النقاط
+        if (scores.ethics >= scores.empathy && scores.ethics >= scores.logic) {
+            title = "🛡️ شخصية (حارسة المبادئ)";
+            analysis = `أنتِ شخصية تمتازين بصلابة الموقف والتمسك بالحق. في علم النفس، هذا يعبر عن 'الأنا العليا' القوية لديكِ. أنتِ ترفضين الظلم حتى لو كان مغلفاً بالعاطفة، وتؤمنين أن العدل هو أساس النجاح الأكاديمي. الدكتورة سناء بالتأكيد ستقدر فيكِ هذه الأمانة الشديدة.`;
+        } else if (scores.logic >= scores.ethics && scores.logic >= scores.empathy) {
+            title = "⚖️ شخصية (العقلانية المتزنة)";
+            analysis = `أنتِ شخصية تحليلية بامتياز. لا تنجرفين خلف العواطف ولا تتعصبين للمواقف. تبحثين دائماً عن 'الحل الوسط' أو المخرج النظامي الذي يضمن حقك دون إيذاء الآخرين بشكل عشوائي. لجوؤك للمرجعية (الدكتورة سناء) دليل على نضج مهني عالٍ.`;
+        } else {
+            title = "💖 شخصية (القلب الرحيم)";
+            analysis = `أنتِ شخصية يغلب عليها التعاطف الإنساني (Empathy). تؤمنين بأن العلاقات والظروف الإنسانية تسمو فوق القوانين الجافة. بالرغم من نبل مشاعرك، يحذرك علم النفس من أن هذا الميل قد يجعلكِ عرضة للاستغلال، لكنه في نفس الوقت يجعلكِ الشخصية الأكثر حباً وقرباً في أي مجموعة.`;
+        }
+
+        content.innerHTML = `<h3>${title}</h3><p>${analysis}</p><hr><p style="font-size:12px; color:gray;">تم تحليل الردود بناءً على مقاييس النزاهة والتعاطف والمنطق الاجتماعي في البيئة الجامعية.</p>`;
+    }
+
+    function setChoices(list) {
+        actions.innerHTML = "";
+        list.forEach(o => {
+            const b = document.createElement('button');
+            b.className = "choice-btn";
+            b.innerText = o.t;
+            b.onclick = () => handleChoice(o);
+            actions.appendChild(b);
+        });
+    }
+</script>
+
+</body>
+</html>
